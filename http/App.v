@@ -234,7 +234,7 @@ pub fn (app App) find_route() ?Route {
 }
 
 pub fn (app App) render() Response {
-    app.ensure_no_head_route_is_registered() or { panic(err) } // TODO: Do not panic, call error handler
+    app.ensure_no_head_route_is_registered() or { return app.handle_error(err) }
     // TODO: app.ensure_routes_with_cors_credentials_enabled_define_specific_allowed_origins() or { app.handle_error(err) }
 
     // Handle OPTIONS automatically

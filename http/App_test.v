@@ -909,3 +909,25 @@ fn test_after_route_match_middleware_can_add_header() {
     expect(res.content).to_be_equal_to(content)
     expect(res.headers).to_have_key_equal_to("X-Powered-By", [x_powered_by])
 }
+
+fn test_render_returns_500_instead_of_panicking_when_a_head_route_is_registered() {
+    app := http.create_app(
+        routes: [
+            Route{
+                method: .head
+                path: "/"
+                callback: fn (app App) !Response {
+                    return app.response.html(content: "head")
+                }
+            }
+        ]
+        request: Request{
+            path: "/"
+            method: .get
+        }
+    )
+
+    res := app.render()
+
+    expect(res.status).to_be_equal_to(Status.server_error)
+}
