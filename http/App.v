@@ -165,10 +165,14 @@ fn parse_queries(path string) map[string]string {
     mut queries := map[string]string{}
 
     for part in parts {
+        if part.len == 0 {
+            continue
+        }
+
         key_value := part.split("=")
 
-        key := key_value[0] or { "" }
-        value := key_value[1] or { "" }
+        key := decode_url(key_value[0])
+        value := decode_url(key_value[1..].join("="))
 
         if key.len == 0 {
             continue
