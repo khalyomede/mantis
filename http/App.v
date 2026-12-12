@@ -406,6 +406,7 @@ fn handle_connection(mut connection net.TcpConn, app App) {
         path: path
         ip: ip
         http_version: version
+        headers: headers
         form: form
     )
 
