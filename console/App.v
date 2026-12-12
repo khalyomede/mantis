@@ -26,7 +26,7 @@ pub fn (app App) render() ?Response {
     return app.render_command(command)
 }
 
-fn (app App) render_command(command Command) ?Response {
+fn (app App) render_command(command Command) Response {
     mut scoped_app := App{
         ...app
         arguments: app.extract_arguments()
@@ -41,11 +41,9 @@ fn (app App) render_command(command Command) ?Response {
 pub fn (app App) serve() {
     console_arguments := os.args
 
-    /*
-        TODO: display a list of all available commands instead.
-    */
     signature := app.get_minimal_console_signature(console_arguments) or {
         eprintln(err.msg())
+        eprintln(app.available_commands_text())
 
         exit(1)
     }
@@ -55,11 +53,9 @@ pub fn (app App) serve() {
         console_signature: signature
     }
 
-    /*
-        TODO: display a list of all available commands instead.
-    */
     command := partially_hydrated_app.find_command() or {
         eprintln(err.msg())
+        eprintln(partially_hydrated_app.available_commands_text())
 
         exit(1)
     }
@@ -69,15 +65,9 @@ pub fn (app App) serve() {
         console_signature: app.get_complete_console_signature(console_arguments, command)
     }
 
-    /*
-        TODO: display a list of all available commands instead.
-    */
-  res := hydrated_app.render_command(command) or {
-    eprintln(err.msg())
-    exit(1)
-  }
+    res := hydrated_app.render_command(command)
 
-  exit(res.code)
+    exit(res.code)
 }
 
 pub fn (mut app App) info(message string) {
@@ -91,6 +81,30 @@ pub fn (app App) exit(code int) Response {
         output: app.output.join("\n")
         code: code
     }
+}
+
+pub fn (app App) available_commands_text() string {
+    mut lines := []string{}
+
+    lines << "Available commands:"
+
+    for command in app.commands {
+        name := command.console_name() or { command.name }
+
+        if name.trim_space().len == 0 {
+            continue
+        }
+
+        if command.description.trim_space().len == 0 {
+            lines << "  ${name}"
+
+            continue
+        }
+
+        lines << "  ${name}: ${command.description}"
+    }
+
+    return lines.join("\n")
 }
 
 pub fn (app App) has_flag(key string) bool {
