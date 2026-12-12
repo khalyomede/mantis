@@ -153,3 +153,35 @@ fn test_it_display_help_text() {
         '    greet Selena --suffix="and all the contributors"'
     ].join("\n"))
 }
+
+fn test_it_lists_available_commands_with_their_descriptions() {
+    app := App{
+        commands: [
+            Command{
+                name: "greet.show"
+                description: "Displays a greeting message."
+                signature: [
+                    Name{"greet"}
+                ]
+                callback: fn (mut app App) Response {
+                    return app.exit(0)
+                }
+            },
+            Command{
+                name: "user.create"
+                signature: [
+                    Name{"user"}
+                ]
+                callback: fn (mut app App) Response {
+                    return app.exit(0)
+                }
+            },
+        ]
+    }
+
+    text := app.available_commands_text()
+
+    expect(text.contains("Available commands:")).to_be_true()
+    expect(text.contains("greet: Displays a greeting message.")).to_be_true()
+    expect(text.contains("user")).to_be_true()
+}
