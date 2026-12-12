@@ -7,7 +7,6 @@ import database { Database }
 import logging { Log }
 import translation { Translation }
 import net
-import rand
 import time
 import regex
 
@@ -188,15 +187,7 @@ fn (app App) serve_in_standalone_mode()! {
     mut processes := []thread{}
 
     for {
-        if processes.len >= 8 {
-            process := rand.element(processes) or {
-                console.error(err.msg())
-
-                continue
-            }
-
-            process.wait()
-        }
+        wait_for_free_worker(mut processes, app.cpus)
 
         mut connection := tcp_listener.accept() or {
             console.error(err.msg())
@@ -206,6 +197,21 @@ fn (app App) serve_in_standalone_mode()! {
 
         processes << spawn handle_connection(mut connection, app)
     }
+}
+
+// Waits for the oldest worker to finish and removes it from the pool once the
+// maximum number of workers is reached, so that the pool never grows past
+// `cpus` entries and each thread is joined exactly once.
+fn wait_for_free_worker(mut processes []thread, cpus u8) {
+    if processes.len == 0 || processes.len < int(cpus) {
+        return
+    }
+
+    process := processes[0]
+
+    processes.delete(0)
+
+    process.wait()
 }
 
 fn (app App) validate_options()! {
